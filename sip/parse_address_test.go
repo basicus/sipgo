@@ -123,3 +123,12 @@ func BenchmarkParseAddress(b *testing.B) {
 		assert.Equal(b, "Bob", displayName)
 	}
 }
+
+func TestParseAddressParamValueWithEqualSign(t *testing.T) {
+	uri := Uri{}
+	params := HeaderParams{}
+	_, err := ParseAddressValue(`<sip:bob@example.com>;x-token=YWJj=;tag=1`, &uri, &params)
+	require.NoError(t, err)
+	assert.Equal(t, "YWJj=", params.GetOr("x-token", ""))
+	assert.Equal(t, "1", params.GetOr("tag", ""))
+}

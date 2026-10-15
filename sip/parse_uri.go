@@ -10,7 +10,8 @@ import (
 type uriFSM func(uri *Uri, s string) (uriFSM, string, error)
 
 // ParseUri converts a string representation of a URI into a Uri object. SIP
-// and SIPS URIs are parsed according to RFC 3261 section 19.1.1. For every
+// and SIPS URIs are parsed according to RFC 3261 section 19.1.1, TEL URIs
+// according to RFC 3966 (number in User, parameters in UriParams). For every
 // other scheme, the scheme-specific part is available through [Uri.Raw].
 func ParseUri(uriStr string, uri *Uri) (err error) {
 	if len(uriStr) == 0 {
@@ -42,6 +43,10 @@ func uriStateScheme(uri *Uri, s string) (uriFSM, string, error) {
 	for i, c := range s {
 		if c == ':' {
 			uri.Scheme = ASCIIToLower(s[:i])
+			if uri.Scheme == "tel" {
+				// RFC 3966: number goes to User, parameters to UriParams
+				return uriStateUser, s[i+1:], nil
+			}
 			if uri.Scheme != "sip" && uri.Scheme != "sips" {
 				// Only SIP and SIPS URIs use the user, host, port, URI
 				// parameters and headers grammar below. Keep the

@@ -164,13 +164,6 @@ func TestParseUriRaw(t *testing.T) {
 			output: "https://example.com/a:b?q=x#part",
 		},
 		{
-			name:   "TEL parameters remain raw",
-			input:  "tel:+493012345;ext=7",
-			scheme: "tel",
-			raw:    "+493012345;ext=7",
-			output: "tel:+493012345;ext=7",
-		},
-		{
 			name:   "scheme only resembling SIP remains raw",
 			input:  "sipx:user:password@example.com",
 			scheme: "sipx",
@@ -288,6 +281,8 @@ func TestParseTelUri(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "", uri.Host)
 		assert.Equal(t, "+1-201-555-0123", uri.User)
+		assert.Equal(t, str, uri.String())
+		assert.Equal(t, "tel:+1-201-555-0123", uri.Addr())
 	})
 
 	t.Run("schema tel local", func(t *testing.T) {
@@ -297,17 +292,30 @@ func TestParseTelUri(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "", uri.Host)
 		assert.Equal(t, "7042", uri.User)
-		assert.Equal(t, "example.com", uri.UriParams["phone-context"])
+		assert.Equal(t, "example.com", uri.UriParams.GetOr("phone-context", ""))
+		assert.Equal(t, str, uri.String())
 	})
 
-	t.Run("schema tel local with context", func(t *testing.T) {
+	t.Run("schema tel extension is uri param, not raw", func(t *testing.T) {
+		uri := Uri{}
+		str := "tel:+493012345;ext=7"
+		err := ParseUri(str, &uri)
+		require.NoError(t, err)
+		assert.Empty(t, uri.Raw())
+		assert.Equal(t, "+493012345", uri.User)
+		assert.Equal(t, "7", uri.UriParams.GetOr("ext", ""))
+		assert.Equal(t, str, uri.String())
+	})
+
+	t.Run("schema tel global with flag param", func(t *testing.T) {
 		uri := Uri{}
 		str := "tel:+1-202-533-6789;npdi"
 		err := ParseUri(str, &uri)
 		require.NoError(t, err)
 		assert.Equal(t, "", uri.Host)
 		assert.Equal(t, "+1-202-533-6789", uri.User)
-		assert.NotEmpty(t, "example.com", uri.UriParams["npdi"])
+		assert.True(t, uri.UriParams.Has("npdi"))
+		assert.Equal(t, str, uri.String())
 	})
 
 }
