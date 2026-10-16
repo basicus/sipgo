@@ -303,9 +303,12 @@ func cloneResponse(res *Response) *Response {
 	newRes.SetBody(res.Body())
 
 	// newRes.SetPrevious(res.Previous())
-	newRes.SetTransport(res.Transport())
+	// Only explicitly set transport and destination are copied: computed from top Via they
+	// would be frozen, and a proxy relaying the clone after removing its own Via would send
+	// the response back to itself.
+	newRes.SetTransport(res.MessageData.Transport())
 	newRes.SetSource(res.Source())
-	newRes.SetDestination(res.Destination())
+	newRes.SetDestination(res.MessageData.Destination())
 
 	return newRes
 }
