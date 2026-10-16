@@ -343,9 +343,12 @@ func cloneRequest(req *Request) *Request {
 		newReq.AppendHeader(h)
 	}
 	newReq.SetBody(slices.Clone(req.Body()))
-	newReq.SetTransport(req.Transport())
+	// Only explicitly set transport and destination are copied. Computed values (from Route
+	// or Request-URI) would be frozen in the clone and ignore Route added later, e.g. the
+	// route set of a dialog request built from a cloned template (re-INVITE retries).
+	newReq.SetTransport(req.MessageData.Transport())
 	newReq.SetSource(req.Source())
-	newReq.SetDestination(req.Destination())
+	newReq.SetDestination(req.MessageData.Destination())
 	newReq.raddr = req.raddr
 	newReq.Laddr = req.Laddr
 
