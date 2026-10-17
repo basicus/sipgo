@@ -425,3 +425,22 @@ func BenchmarkClientTransactionRequestBuild(t *testing.B) {
 		clientRequestBuildReq(c, req)
 	}
 }
+
+func TestClientRequestLocalAddr(t *testing.T) {
+	ua, _ := NewUA()
+	defer ua.Close()
+	client, err := NewClient(ua, WithClientConnectionAddr("[::1]:15060"))
+	require.NoError(t, err)
+
+	req := sip.NewRequest(sip.INVITE, sip.Uri{User: "bob", Host: "2001:db8::1"})
+	require.NoError(t, ClientRequestAddVia(client, req))
+	assert.Nil(t, req.Laddr.IP, "AddVia alone does not bind the request")
+	require.NoError(t, ClientRequestLocalAddr(client, req))
+	assert.Equal(t, "[::1]:15060", req.Laddr.String())
+
+	// without connection address nothing is forced
+	plain, _ := NewClient(ua)
+	req = sip.NewRequest(sip.INVITE, sip.Uri{User: "bob", Host: "192.0.2.1"})
+	require.NoError(t, ClientRequestLocalAddr(plain, req))
+	assert.Nil(t, req.Laddr.IP)
+}

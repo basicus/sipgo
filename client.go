@@ -530,6 +530,17 @@ func ClientRequestIncreaseCSEQ(c *Client, req *sip.Request) error {
 	}
 	return nil
 }
+// ClientRequestLocalAddr sends the request from the client connection address
+// (WithClientConnectionAddr) as ClientRequestBuild does. For proxied requests (with
+// ClientRequestAddVia): otherwise they go from a new socket on the unspecified address, and
+// Via gets 0.0.0.0 or [::].
+func ClientRequestLocalAddr(c *Client, req *sip.Request) error {
+	if c.connAddr.IP != nil {
+		c.connAddr.Copy(&req.Laddr)
+	}
+	return nil
+}
+
 func ClientRequestForceLocalAddr(c *Client, req *sip.Request) error {
 	// Set request local address if it defined
 	if c.connAddr.IP != nil {
