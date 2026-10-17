@@ -98,3 +98,33 @@ func BenchmarkHeaderToLower(b *testing.B) {
 		}
 	}
 }
+
+func TestResolveAddrsIPSkipsLinkLocal(t *testing.T) {
+	ipnet := func(s string) net.Addr {
+		ip, n, err := net.ParseCIDR(s)
+		require.NoError(t, err)
+		n.IP = ip
+		return n
+	}
+	addrs := []net.Addr{
+		ipnet("127.0.0.1/8"), ipnet("::1/128"),
+		ipnet("169.254.1.1/16"), ipnet("fe80::1/64"),
+		ipnet("192.0.2.10/24"), ipnet("2001:db8::10/64"),
+	}
+	ip, err := resolveAddrsIP(addrs, "ip4", nil)
+	require.NoError(t, err)
+	assert.Equal(t, "192.0.2.10", ip.String())
+	ip, err = resolveAddrsIP(addrs, "ip6", nil)
+	require.NoError(t, err)
+	assert.Equal(t, "2001:db8::10", ip.String())
+
+	// only link-local IPv6
+	_, err = resolveAddrsIP([]net.Addr{ipnet("fe80::1/64")}, "ip6", nil)
+	assert.Error(t, err)
+
+	// explicit target network still matches link-local
+	_, target, _ := net.ParseCIDR("fe80::/10")
+	ip, err = resolveAddrsIP(addrs, "ip6", target)
+	require.NoError(t, err)
+	assert.Equal(t, "fe80::1", ip.String())
+}

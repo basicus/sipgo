@@ -319,7 +319,13 @@ func ResolveInterfaceIp(iface net.Interface, network string, targetIP *net.IPNet
 	if err != nil {
 		return nil, err
 	}
+	return resolveAddrsIP(addrs, network, targetIP)
+}
 
+// resolveAddrsIP picks the first address of the network family (ip4 or ip6). Without
+// targetIP loopback and link-local addresses are skipped: they are not reachable by peers
+// (link-local IPv6 also needs a zone).
+func resolveAddrsIP(addrs []net.Addr, network string, targetIP *net.IPNet) (net.IP, error) {
 	for _, addr := range addrs {
 		var ip net.IP
 		ipNet, ok := addr.(*net.IPNet)
@@ -333,7 +339,7 @@ func ResolveInterfaceIp(iface net.Interface, network string, targetIP *net.IPNet
 				continue
 			}
 		} else {
-			if ip.IsLoopback() {
+			if ip.IsLoopback() || ip.IsLinkLocalUnicast() {
 				continue
 			}
 		}
