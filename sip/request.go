@@ -3,6 +3,7 @@ package sip
 import (
 	"fmt"
 	"io"
+	"net"
 	"slices"
 	"strconv"
 	"strings"
@@ -167,7 +168,7 @@ func (req *Request) Source() string {
 // sourceVia returns addr based on Via Header.
 func (req *Request) sourceVia() string {
 	host, port := req.sourceViaHostPort()
-	return fmt.Sprintf("%s:%d", uriNetIP(host), port)
+	return net.JoinHostPort(uriNetIP(host), strconv.Itoa(port))
 }
 
 func (req *Request) sourceViaHostPort() (string, int) {
@@ -222,13 +223,13 @@ func (req *Request) Destination() string {
 		uri = &req.Recipient
 	}
 
-	host := uri.Host
+	host := uriNetIP(uri.Host)
 	if uri.Port > 0 {
-		return fmt.Sprintf("%v:%v", host, uri.Port)
+		return net.JoinHostPort(host, strconv.Itoa(uri.Port))
 	}
 
 	port := DefaultPort(req.Transport())
-	return fmt.Sprintf("%v:%v", host, port)
+	return net.JoinHostPort(host, strconv.Itoa(port))
 }
 
 // newAckRequestNon2xx follows rules as here. This is not dialog ACK instead it is transaction ACK.

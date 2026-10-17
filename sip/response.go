@@ -189,7 +189,7 @@ func (res *Response) Destination() string {
 		}
 	}
 
-	return fmt.Sprintf("%v:%v", host, port)
+	return net.JoinHostPort(uriNetIP(host), strconv.Itoa(port))
 }
 
 // RFC 3261 - 8.2.6
